@@ -1,4 +1,4 @@
-const CACHE_NAME = 'basepro-drumpads-offline-v1';
+const CACHE_NAME = 'basepro-drumpads-offline-v3';
 const NOTES = [24,26,35,36,37,44,47,48,52,54,58,61,62,65,67,73];
 const ASSETS = ['./', './index.html', './manifest.json', './icon-512.png'];
 for (let k = 1; k <= 3; k++) {
