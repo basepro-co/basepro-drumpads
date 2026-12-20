@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,minimum-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<title>BASEPRO DrumPads</title>
+<style>
+:root{--bg:#0b0d12;--panel:#141821;--border:#252b3b;--accent:#ff9100;--rec:#ff1744;--play:#00e676;--loop:#00b0ff;--solo:#ffd600;--mix:#d500f9;--trk:#ffab00;--cst:#00e5ff;--text:#fff;--dim:#8b949e}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100dvh;max-height:100dvh;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--text);touch-action:none}
+body{display:flex;flex-direction:column;padding:10px;gap:8px}
+.transport{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:8px 12px;flex-shrink:0}
+.title{font-size:.8rem;font-weight:800;letter-spacing:1.2px;color:var(--dim);white-space:nowrap}
+.t-btns{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.t-btn{background:#1e2433;border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:7px;font-weight:800;font-size:.73rem;cursor:pointer;touch-action:manipulation}
+.t-btn:active{transform:scale(.94);background:#2c354a}
+.t-btn.play{border-color:var(--play);color:var(--play)}
+.t-btn.rec{border-color:var(--rec);color:var(--rec)}
+.t-btn.loop{border-color:var(--loop);color:var(--loop)}
+.t-btn.mute{border-color:var(--rec);color:#ff8a80}
+.t-btn.solo{border-color:var(--solo);color:var(--solo)}
+.t-btn.mode-btn{border-color:var(--loop);background:rgba(0,176,255,.16);color:var(--loop)}
+.t-btn.mode-btn.standalone{border-color:var(--play);background:rgba(0,230,118,.18);color:var(--play)}
+.t-btn.mode-btn.custom{border-color:var(--cst);background:rgba(0,229,255,.18);color:var(--cst)}
+.t-btn.kit-btn{border-color:var(--accent);background:rgba(255,145,0,.16);color:var(--accent)}
+.t-btn.edit-active{background:rgba(255,145,0,.22);border-color:var(--accent);color:var(--accent)}
+.t-btn.mix-active{background:rgba(213,0,249,.22);border-color:var(--mix);color:#ea80fc}
+.t-btn.trk-active{background:rgba(255,171,0,.22);border-color:var(--trk);color:#ffd740}
+.t-btn.cst-active{background:rgba(0,229,255,.22);border-color:var(--cst);color:var(--cst)}
+.grid-select{background:#1e2433;border:1px solid var(--cst);color:var(--cst);padding:7px 8px;border-radius:7px;font-weight:800;font-size:.73rem;outline:none}
+.mixer-bar{display:none;flex-direction:column;gap:8px;background:#181d29;border:1px solid var(--mix);border-radius:10px;padding:8px 14px;flex-shrink:0}
+.mixer-bar.trk-theme{border-color:var(--trk)}
+.mixer-bar.cst-theme{border-color:var(--cst)}
+.mixer-bar.show{display:flex}
+.mixer-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.mix-label{font-size:.76rem;font-weight:900;color:#ea80fc;min-width:90px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mix-label.fx,.mix-label.cst{color:#00e5ff}
+.mix-label.trk{color:#ffd740}
+.mix-ctrl{display:flex;align-items:center;gap:6px;flex:1;min-width:120px;font-size:.72rem;font-weight:800;color:var(--dim)}
+.mix-ctrl input[type="range"]{flex:1;accent-color:var(--mix);height:6px;cursor:pointer;touch-action:pan-x}
+.mix-ctrl.fx input[type="range"]{accent-color:#00e5ff}
+.mix-ctrl.mst input[type="range"]{accent-color:#00e676}
+.mix-ctrl.trk input[type="range"]{accent-color:#ffd740}
+.mix-val{color:var(--text);min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+.cst-input{background:#0b0d12;border:1px solid var(--cst);color:#fff;padding:6px 10px;border-radius:6px;font-size:.76rem;font-weight:700;min-width:140px;flex:1;user-select:text;-webkit-user-select:text;touch-action:auto}
+.pad-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:8px;touch-action:none}
+.pad{background:#151a24;border:2px solid var(--border);border-radius:12px;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;cursor:pointer;touch-action:none;overflow:hidden}
+.pad.kick-pad{border-color:rgba(255,145,0,.45)}
+.pad.custom-loaded{border-color:rgba(0,229,255,.45)}
+.pad.hit{border-color:var(--accent);background:#2d2318}
+.pad.custom-loaded.hit{border-color:var(--cst);background:#13313a}
+.pad.edit-mode{border-style:dashed;border-color:#6e7681}
+.pad.selected-swap{border-style:solid;border-color:#00e676;background:rgba(0,230,118,.22)}
+.pad.mix-mode{border-style:dotted;border-color:#aa00ff}
+.pad.selected-mix{border-style:solid;border-color:#ea80fc;background:rgba(213,0,249,.2)}
+.pad.cst-edit-mode{border-style:dotted;border-color:var(--cst)}
+.pad.selected-cst{border-style:solid;border-color:var(--cst);background:rgba(0,229,255,.22)}
+.pad-cat{font-size:clamp(.5rem,1.1vh,.65rem);font-weight:800;letter-spacing:.8px;color:var(--accent);pointer-events:none}
+.pad.custom-loaded .pad-cat{color:var(--cst)}
+.pad-name{font-size:clamp(.75rem,2.2vh,1.15rem);font-weight:900;line-height:1.05;pointer-events:none}
+.pad-note{font-size:clamp(.55rem,1.2vh,.7rem);color:var(--dim);font-weight:700;pointer-events:none}
+.footer{text-align:center;font-size:.68rem;letter-spacing:.8px;color:var(--dim);flex-shrink:0}
+@media(max-height:550px){
+body{padding:5px 8px;gap:4px}
+.transport{padding:4px 8px;border-radius:8px;flex-wrap:nowrap}
+.title{font-size:.65rem}
+.t-btns{flex-wrap:nowrap;overflow-x:auto;gap:4px}
+.t-btn,.grid-select{padding:4px 7px;font-size:.65rem;border-radius:5px;white-space:nowrap}
+.mixer-bar{padding:4px 8px;gap:4px;border-radius:7px}
+.mixer-row{flex-wrap:nowrap;overflow-x:auto;gap:6px}
+.mix-label{font-size:.64rem;min-width:72px}
+.mix-ctrl{font-size:.62rem;min-width:95px}
+.pad-grid{gap:5px}
+.pad{border-radius:8px;border-width:1.5px;padding:1px;gap:0}
+.pad-cat{display:none}
+.pad-name{font-size:.78rem}
+.pad-note{font-size:.56rem}
+.footer{font-size:.55rem}
+}
+</style>
+</head>
+<body>
+<div class="transport">
+  <div class="title" id="wsStatus">DRUMPADS &bull; CONNECTING...</div>
+  <div class="t-btns">
+    <button class="t-btn mode-btn" id="modeBtn" onpointerdown="cycleMode()">&#128279; REAPER</button>
+    <button class="t-btn kit-btn standalone-only" id="kitBtn" style="display:none" onpointerdown="cycleKit()">&#129345; METAL</button>
+    <select class="grid-select custom-only" id="gridSizeSelect" style="display:none" onchange="changeCustomGridSize()">
+      <option value="2x2">GRID: 2x2 (4)</option>
+      <option value="3x2">GRID: 3x2 (6)</option>
+      <option value="4x2">GRID: 4x2 (8)</option>
+      <option value="3x3">GRID: 3x3 (9)</option>
+      <option value="4x3">GRID: 4x3 (12)</option>
+      <option value="4x4" selected>GRID: 4x4 (16)</option>
+      <option value="5x4">GRID: 5x4 (20)</option>
+    </select>
+    <button class="t-btn custom-only" id="cstEditBtn" style="display:none" onpointerdown="toggleCustomEditBar()">&#9998; EDIT PAD</button>
+    <button class="t-btn audio-only" id="trkBtn" style="display:none" onpointerdown="toggleTrackBar()">&#127925; TRACK</button>
+    <button class="t-btn audio-only" id="mixBtn" style="display:none" onpointerdown="toggleMixer()">&#127898; MIX &amp; FX</button>
+    <button class="t-btn audio-only" id="defMixBtn" style="display:none;border-color:#8b949e" onpointerdown="resetAllMix()">&#8634; DEFAULT MIX</button>
+    <button class="t-btn" id="lockBtn" onpointerdown="toggleLock()">&#128274; LOCKED</button>
+    <button class="t-btn" id="resetBtn" style="display:none" onpointerdown="resetLayout()">&#8634; RESET POS</button>
+    <input type="file" id="presetImportInput" accept=".json,application/json" style="display:none" onchange="importPresetJSON(event)"/>
+    <button class="t-btn" style="border-color:#00e5ff;color:#00e5ff" onpointerdown="exportPresetJSON()">&#128190; EXPORT</button>
+    <button class="t-btn" style="border-color:#ffd740;color:#ffd740" onclick="document.getElementById('presetImportInput').click()">&#128194; IMPORT</button>
+    <button class="t-btn play reaper-only" onpointerdown="sendWS('A:40044')">&#9654; PLAY/STOP</button>
+    <button class="t-btn rec reaper-only" onpointerdown="sendWS('A:1013')">&#9679; REC</button>
+    <button class="t-btn loop reaper-only" onpointerdown="sendWS('A:1068')">&#128257; LOOP</button>
+    <button class="t-btn reaper-only" onpointerdown="sendWS('A:40029')">&#8630; UNDO</button>
+    <button class="t-btn reaper-only" onpointerdown="sendWS('A:40030')">&#8631; REDO</button>
+    <button class="t-btn mute reaper-only" onpointerdown="sendWS('A:_RSbca8f9995bea3cccdf74aae793ad742d1687221e')">MUTE DRUM</button>
+    <button class="t-btn solo reaper-only" onpointerdown="sendWS('A:_RS29bf506d64ca4f842c6b3f37ba3b4fd9794c84a9')">SOLO DRUM</button>
+  </div>
+</div>
+
+<div class="mixer-bar cst-theme" id="customEditBar">
+  <div class="mixer-row">
+    <div class="mix-label cst" id="cstPadTitle">PAD 1</div>
+    <input type="text" id="cstNameInput" class="cst-input" placeholder="Enter pad name..." maxlength="18" oninput="updateCustomPadName()"/>
+    <input type="file" id="cstAudioInput" accept=".mp3,.wav,.m4a,.aac,.flac,audio/*" style="display:none" onchange="handleCustomAudioFile(event)"/>
+    <button class="t-btn" style="border-color:#00e5ff;color:#00e5ff" onclick="document.getElementById('cstAudioInput').click()">&#128194; Load Audio</button>
+    <button class="t-btn" style="border-color:#00e676;color:#00e676" onpointerdown="testCustomPad()">&#128266; TEST</button>
+    <button class="t-btn" style="border-color:#ff1744;color:#ff1744" onpointerdown="clearCustomPadAudio()">&#128465; CLEAR</button>
+    <button class="t-btn" style="border-color:#00e5ff;color:#00e5ff" onpointerdown="toggleCustomEditBar()">&#10003; DONE</button>
+  </div>
+</div>
+
+<div class="mixer-bar trk-theme" id="trackBar">
+  <div class="mixer-row">
+    <input type="file" id="audioFileInput" accept=".mp3,.wav,.m4a,.aac,.flac,audio/*" style="display:none" onchange="handleTrackFile(event)"/>
+    <button class="t-btn" style="border-color:#ffd740;color:#ffd740" onclick="document.getElementById('audioFileInput').click()">&#128194; Select Song</button>
+    <div class="mix-label trk" id="trackNameLabel">NO SONG</div>
+    <button class="t-btn play" id="trkPlayBtn" onpointerdown="toggleTrackPlay()">&#9654; PLAY</button>
+    <button class="t-btn" onpointerdown="stopTrack()">&#9632; STOP</button>
+    <button class="t-btn" id="trkLoopBtn" onpointerdown="toggleTrackLoop()">&#128257; LOOP: OFF</button>
+    <button class="t-btn" style="border-color:#ffd740;color:#ffd740" onpointerdown="toggleTrackBar()">&#10003; Close</button>
+  </div>
+  <div class="mixer-row">
+    <div class="mix-ctrl trk" style="flex:2">
+      <span id="trkTimeCur">00:00</span>
+      <input type="range" id="trkSeekSlider" min="0" max="100" value="0" oninput="seekTrack()"/>
+      <span id="trkTimeDur">00:00</span>
+    </div>
+    <div class="mix-ctrl trk">
+      <span>SONG VOL</span>
+      <input type="range" id="trkVolSlider" min="0" max="150" value="75" oninput="updateTrackVol()"/>
+      <span class="mix-val" id="trkVolVal">75%</span>
+    </div>
+  </div>
+</div>
+
+<div class="mixer-bar" id="mixerBar">
+  <div class="mixer-row">
+    <div class="mix-label" id="mixPadTitle">EDIT: SNARE</div>
+    <div class="mix-ctrl">
+      <span>VOL</span>
+      <input type="range" id="volSlider" min="0" max="150" value="145" oninput="updateMixParam()"/>
+      <span class="mix-val" id="volVal">145%</span>
+    </div>
+    <div class="mix-ctrl">
+      <span>PAN</span>
+      <input type="range" id="panSlider" min="-100" max="100" value="0" oninput="updateMixParam()"/>
+      <span class="mix-val" id="panVal">C</span>
+    </div>
+    <button class="t-btn" style="border-color:#00e676;color:#00e676" onpointerdown="testSelectedPad()">&#128266; TEST</button>
+    <button class="t-btn" onpointerdown="resetMixSingle()">DEFAULT PAD</button>
+  </div>
+  <div class="mixer-row">
+    <div class="mix-label fx">MASTER &amp; FX</div>
+    <div class="mix-ctrl mst">
+      <span style="color:#00e676">MASTER</span>
+      <input type="range" id="mstSlider" min="0" max="150" value="50" oninput="updateRoomFx()"/>
+      <span class="mix-val" id="mstVal">50%</span>
+    </div>
+    <div class="mix-ctrl fx">
+      <span>ROOM</span>
+      <input type="range" id="roomSlider" min="0" max="25" value="0" oninput="updateRoomFx()"/>
+      <span class="mix-val" id="roomVal">0.0s</span>
+    </div>
+    <div class="mix-ctrl fx">
+      <span>REVERB</span>
+      <input type="range" id="revSlider" min="0" max="100" value="0" oninput="updateRoomFx()"/>
+      <span class="mix-val" id="revVal">0%</span>
+    </div>
+    <button class="t-btn" onpointerdown="resetAllMix()">DEFAULT ALL</button>
+    <button class="t-btn" style="border-color:#ea80fc;color:#ea80fc" onpointerdown="toggleMixer()">&#10003; DONE</button>
+  </div>
+</div>
+
+<div class="pad-grid" id="padGrid"></div>
+<footer class="footer">&copy; 2026 Agam TG. All Rights Reserved. | Build 2026.12</footer>
+
+<script>
+document.addEventListener("gesturestart",e=>e.preventDefault(),{passive:false});
+document.addEventListener("gesturechange",e=>e.preventDefault(),{passive:false});
+document.addEventListener("dblclick",e=>{if(e.target.tagName!=="INPUT")e.preventDefault()},{passive:false});
+
+let mode="REAPER",ws,padRects=[];
+const binPkt=new Uint8Array(2);
+let audioCtx=null,masterGainNode=null,convolver=null,reverbWetGain=null,reverbFilter=null;
+
+const kitNames={1:"METAL",2:"TRAP",3:"LOFI"};
+let currentKit=parseInt(localStorage.getItem("heracles_active_kit")||"1",10);
+if(!kitNames[currentKit])currentKit=1;
+const kitBuffers={1:{},2:{},3:{}},kitLoaded={1:false,2:false,3:false};
+let activeHatSource=null,activeHatGain=null;
+
+const customBuffers={};
+let idb=null;
+
+function decodeAudioCompat(arrayBuffer){
+  initAudio();
+  return new Promise((resolve,reject)=>{
+    const res=audioCtx.decodeAudioData(arrayBuffer,d=>resolve(d),err=>reject(err||new Error("Decode failed")));
+    if(res&&typeof res.then==="function")res.then(resolve).catch(reject);
+  });
+}
+
+function openCustomDB(){
+  return new Promise(resolve=>{
+    if(!window.indexedDB){resolve(null);return;}
+    if(idb){resolve(idb);return;}
+    try{
+      const req=indexedDB.open("BASEPRO_CustomPads_DB",1);
+      req.onupgradeneeded=e=>{
+        const db=e.target.result;
+        if(!db.objectStoreNames.contains("samples"))db.createObjectStore("samples");
+      };
+      req.onsuccess=e=>{idb=e.target.result;resolve(idb);};
+      req.onerror=()=>resolve(null);
+    }catch(e){resolve(null);}
+  });
+}
+
+function saveSampleToIDB(id,arrayBuffer){
+  if(!idb)return;
+  try{const tx=idb.transaction("samples","readwrite");tx.objectStore("samples").put(arrayBuffer,id);}catch(e){}
+}
+
+function deleteSampleFromIDB(id){
+  if(!idb)return;
+  try{const tx=idb.transaction("samples","readwrite");tx.objectStore("samples").delete(id);}catch(e){}
+}
+
+async function loadAllCustomSamplesFromIDB(){
+  initAudio();
+  const statusEl=document.getElementById("wsStatus");
+  await openCustomDB();
+  if(!idb){statusEl.textContent=`CUSTOM PADS • ${customGridSpec.toUpperCase()}`;return;}
+  statusEl.textContent="LOADING CUSTOM AUDIO...";
+  await Promise.all(customPads.map(cp=>new Promise(resolve=>{
+    if(!cp.hasAudio||customBuffers[cp.id]){resolve();return;}
+    try{
+      const tx=idb.transaction("samples","readonly");
+      const req=tx.objectStore("samples").get(cp.id);
+      req.onsuccess=async()=>{
+        if(req.result){
+          try{customBuffers[cp.id]=await decodeAudioCompat(req.result.slice(0));}
+          catch(err){cp.hasAudio=false;}
+        }else{cp.hasAudio=false;}
+        resolve();
+      };
+      req.onerror=()=>resolve();
+    }catch(e){resolve();}
+  })));
+  saveCustomConfig();
+  if(mode==="CUSTOM"){statusEl.textContent=`CUSTOM PADS • ${customGridSpec.toUpperCase()}`;renderPads();}
+}
+
+const bgAudio=new Audio();
+bgAudio.preload="auto";
+let bgObjectUrl=null,isTrackBarOpen=false;
+
+function formatTime(sec){
+  if(!isFinite(sec)||sec<0)return"00:00";
+  return`${String(Math.floor(sec/60)).padStart(2,"0")}:${String(Math.floor(sec%60)).padStart(2,"0")}`;
+}
+
+function handleTrackFile(e){
+  const file=e.target.files&&e.target.files[0];
+  if(!file)return;
+  initAudio();
+  if(bgObjectUrl)URL.revokeObjectURL(bgObjectUrl);
+  bgObjectUrl=URL.createObjectURL(file);
+  bgAudio.src=bgObjectUrl;
+  bgAudio.volume=Math.min(1.0,parseInt(document.getElementById("trkVolSlider").value,10)/100);
+  document.getElementById("trackNameLabel").textContent=file.name;
+  bgAudio.play().then(()=>{document.getElementById("trkPlayBtn").innerHTML="&#10074;&#10074; PAUSE";}).catch(()=>{});
+}
+
+function toggleTrackPlay(){
+  if(!bgAudio.src){document.getElementById("audioFileInput").click();return;}
+  initAudio();
+  if(bgAudio.paused){bgAudio.play();document.getElementById("trkPlayBtn").innerHTML="&#10074;&#10074; PAUSE";}
+  else{bgAudio.pause();document.getElementById("trkPlayBtn").innerHTML="&#9654; PLAY";}
+}
+
+function stopTrack(){
+  bgAudio.pause();bgAudio.currentTime=0;
+  document.getElementById("trkPlayBtn").innerHTML="&#9654; PLAY";
+  document.getElementById("trkSeekSlider").value=0;
+  document.getElementById("trkTimeCur").textContent="00:00";
+}
+
+function toggleTrackLoop(){
+  bgAudio.loop=!bgAudio.loop;
+  const btn=document.getElementById("trkLoopBtn");
+  btn.textContent=bgAudio.loop?"🔁 LOOP: ON":"🔁 LOOP: OFF";
+  btn.style.borderColor=bgAudio.loop?"#00b0ff":"#252b3b";
+  btn.style.color=bgAudio.loop?"#00b0ff":"#ffffff";
+}
+
+function updateTrackVol(){
+  const val=parseInt(document.getElementById("trkVolSlider").value,10);
+  document.getElementById("trkVolVal").textContent=`${val}%`;
+  bgAudio.volume=Math.min(1.0,val/100);
+}
+
+function seekTrack(){
+  if(!isFinite(bgAudio.duration))return;
+  bgAudio.currentTime=(parseFloat(document.getElementById("trkSeekSlider").value)/100)*bgAudio.duration;
+}
+
+bgAudio.addEventListener("loadedmetadata",()=>{document.getElementById("trkTimeDur").textContent=formatTime(bgAudio.duration);});
+bgAudio.addEventListener("timeupdate",()=>{
+  if(!isFinite(bgAudio.duration))return;
+  document.getElementById("trkTimeCur").textContent=formatTime(bgAudio.currentTime);
+  document.getElementById("trkSeekSlider").value=(bgAudio.currentTime/bgAudio.duration)*100;
+});
+bgAudio.addEventListener("ended",()=>{if(!bgAudio.loop)document.getElementById("trkPlayBtn").innerHTML="&#9654; PLAY";});
+
+let fxConfig=JSON.parse(localStorage.getItem("heracles_drumpads_fx"))||{master:50,room:0.0,wet:0};
+if(fxConfig.master===undefined)fxConfig.master=50;
+
+function connectWS(){
+  ws=new WebSocket(`ws://192.168.4.1/ws`);
+  ws.binaryType="arraybuffer";
+  ws.onopen=()=>{if(mode==="REAPER")document.getElementById("wsStatus").textContent="DRUMPADS • READY (CH 3)";};
+  ws.onclose=()=>{if(mode==="REAPER")document.getElementById("wsStatus").textContent="RECONNECTING...";setTimeout(connectWS,800);};
+}
+connectWS();
+
+function sendWS(msg){if(mode==="REAPER"&&ws&&ws.readyState===WebSocket.OPEN)ws.send(msg);}
+function sendFastHit(note,vel){if(ws&&ws.readyState===WebSocket.OPEN){binPkt[0]=note;binPkt[1]=vel;ws.send(binPkt);}}
+
+function buildRoomImpulse(durationSec){
+  if(!audioCtx||!convolver)return;
+  const rate=audioCtx.sampleRate;
+  if(durationSec<=0){convolver.buffer=audioCtx.createBuffer(2,1,rate);return;}
+  const length=Math.max(1,Math.floor(rate*durationSec));
+  const impulse=audioCtx.createBuffer(2,length,rate);
+  for(let ch=0;ch<2;ch++){
+    const data=impulse.getChannelData(ch);
+    for(let i=0;i<length;i++){data[i]=(Math.random()*2-1)*Math.pow(1-i/length,3.2);}
+  }
+  convolver.buffer=impulse;
+}
+
+function initAudio(){
+  if(!audioCtx){
+    const AC=window.AudioContext||window.webkitAudioContext;
+    audioCtx=new AC();
+    masterGainNode=audioCtx.createGain();
+    masterGainNode.gain.value=fxConfig.master/100;
+    const limiter=audioCtx.createDynamicsCompressor();
+    limiter.threshold.value=-2.0;limiter.knee.value=3.0;limiter.ratio.value=12.0;limiter.attack.value=0.002;limiter.release.value=0.1;
+    masterGainNode.connect(limiter);limiter.connect(audioCtx.destination);
+    convolver=audioCtx.createConvolver();
+    reverbFilter=audioCtx.createBiquadFilter();
+    reverbFilter.type="lowpass";reverbFilter.frequency.value=5200;
+    reverbWetGain=audioCtx.createGain();
+    reverbWetGain.gain.value=(fxConfig.wet/100)*0.75;
+    reverbFilter.connect(convolver);convolver.connect(reverbWetGain);reverbWetGain.connect(masterGainNode);
+    buildRoomImpulse(fxConfig.room);
+  }
+  if(audioCtx.state==="suspended")audioCtx.resume();
+}
+
+async function loadKitSamples(kitNum){
+  initAudio();
+  const statusEl=document.getElementById("wsStatus");
+  if(kitLoaded[kitNum]){statusEl.textContent="STANDALONE • READY";return;}
+  statusEl.textContent="LOADING SAMPLES...";
+  const notes=[24,26,35,36,37,44,47,48,52,54,58,61,62,65,67,73];
+  await Promise.all(notes.map(async n=>{
+    try{
+      const res=await fetch(`./snd/kit${kitNum}/${n}.mp3`);
+      if(res.ok){const buf=await res.arrayBuffer();kitBuffers[kitNum][n]=await decodeAudioCompat(buf);}
+    }catch(e){}
+  }));
+  kitLoaded[kitNum]=true;
+  if(mode==="STANDALONE")statusEl.textContent="STANDALONE • READY";
+}
+
+function cycleKit(){
+  currentKit=(currentKit%3)+1;
+  localStorage.setItem("heracles_active_kit",String(currentKit));
+  document.getElementById("kitBtn").innerHTML=`&#129345; ${kitNames[currentKit]}`;
+  loadKitSamples(currentKit);
+}
+
+function playBufferWithFx(buffer,p){
+  if(!buffer)return;
+  initAudio();
+  const t=audioCtx.currentTime;
+  const isHiHat=(mode==="STANDALONE")&&(p.note===44||p.note===47||p.note===48);
+  if(isHiHat&&activeHatSource&&activeHatGain){
+    try{
+      activeHatGain.gain.cancelScheduledValues(t);
+      activeHatGain.gain.setValueAtTime(activeHatGain.gain.value,t);
+      activeHatGain.gain.exponentialRampToValueAtTime(0.0001,t+0.015);
+      activeHatSource.stop(t+0.016);
+    }catch(e){}
+    activeHatSource=null;activeHatGain=null;
+  }
+  const src=audioCtx.createBufferSource();
+  src.buffer=buffer;
+  const gainNode=audioCtx.createGain();
+  gainNode.gain.setValueAtTime((p.vol!==undefined?p.vol:100)/100,t);
+  const roomSend=audioCtx.createGain();
+  roomSend.gain.value=(p.cat==="KICK")?0.25:1.0;
+  const panVal=(p.pan!==undefined?p.pan:0)/100;
+  if(audioCtx.createStereoPanner){
+    const panner=audioCtx.createStereoPanner();
+    panner.pan.value=Math.max(-1,Math.min(1,panVal));
+    src.connect(gainNode);gainNode.connect(panner);panner.connect(masterGainNode);panner.connect(roomSend);roomSend.connect(reverbFilter);
+  }else{
+    src.connect(gainNode);gainNode.connect(masterGainNode);gainNode.connect(roomSend);roomSend.connect(reverbFilter);
+  }
+  if(isHiHat){activeHatSource=src;activeHatGain=gainNode;}
+  src.start(t);
+}
+
+function playPadAudio(p){
+  if(mode==="CUSTOM")playBufferWithFx(customBuffers[p.id],p);
+  else playBufferWithFx(kitBuffers[currentKit][p.note],p);
+}
+
+const defaultPads=[
+  {cat:"CYMBAL",name:"CRASH L",label:"E2",note:52,vel:120,vol:35,pan:-55},
+  {cat:"CYMBAL",name:"CRASH R",label:"F#2",note:54,vel:120,vol:35,pan:55},
+  {cat:"CYMBAL",name:"CHINA",label:"G3",note:67,vel:120,vol:25,pan:70},
+  {cat:"CYMBAL",name:"SPLASH",label:"C#4",note:73,vel:115,vol:35,pan:-15},
+  {cat:"CYMBAL",name:"RIDE BOW",label:"D3",note:62,vel:110,vol:20,pan:45},
+  {cat:"CYMBAL",name:"RIDE BELL",label:"C#3",note:61,vel:115,vol:15,pan:45},
+  {cat:"CYMBAL",name:"WIDE R",label:"A#2",note:58,vel:120,vol:35,pan:75},
+  {cat:"CYMBAL",name:"MINI CHINA",label:"F3",note:65,vel:115,vol:35,pan:-65},
+  {cat:"TOMS",name:"TOM 1",label:"B0",note:35,vel:115,vol:100,pan:-20},
+  {cat:"TOMS",name:"FLOOR 1",label:"C1",note:36,vel:115,vol:110,pan:30},
+  {cat:"TOMS",name:"FLOOR 2",label:"C#1",note:37,vel:115,vol:110,pan:55},
+  {cat:"HATS",name:"OPEN",label:"B1",note:47,vel:120,vol:40,pan:-35},
+  {cat:"KICK",name:"KICK L",label:"C0",note:24,vel:127,vol:150,pan:0,isKick:true},
+  {cat:"SNARE",name:"SNARE",label:"D0",note:26,vel:127,vol:145,pan:0},
+  {cat:"HATS",name:"PEDAL",label:"E0",note:48,vel:110,vol:25,pan:-35},
+  {cat:"HATS",name:"CLOSED",label:"G#1",note:44,vel:115,vol:35,pan:-35}
+];
+
+let pads=JSON.parse(localStorage.getItem("heracles_drumpads_layout"))||JSON.parse(JSON.stringify(defaultPads));
+pads.forEach(p=>{
+  const def=defaultPads.find(item=>item.note===p.note)||{vol:100,pan:0};
+  if(p.vol===undefined)p.vol=def.vol;
+  if(p.pan===undefined)p.pan=def.pan;
+});
+
+let customGridSpec=localStorage.getItem("heracles_custom_grid")||"4x4";
+let customPads=JSON.parse(localStorage.getItem("heracles_custom_pads"))||[];
+if(customPads.length<20){
+  for(let i=customPads.length;i<20;i++){
+    customPads.push({id:`cpad_${i}`,cat:"CUSTOM",name:`PAD ${i+1}`,fileName:"EMPTY",hasAudio:false,vol:100,pan:0});
+  }
+}
+
+let isLocked=true,isMixerOpen=false,isCustomEditOpen=false,selectedIndex=null,mixIndex=13,cstEditIndex=0;
+const grid=document.getElementById("padGrid"),lockBtn=document.getElementById("lockBtn"),resetBtn=document.getElementById("resetBtn"),mixBtn=document.getElementById("mixBtn"),trkBtn=document.getElementById("trkBtn"),kitBtn=document.getElementById("kitBtn"),cstEditBtn=document.getElementById("cstEditBtn"),gridSizeSelect=document.getElementById("gridSizeSelect"),mixerBar=document.getElementById("mixerBar"),trackBar=document.getElementById("trackBar"),customEditBar=document.getElementById("customEditBar");
+
+kitBtn.innerHTML=`&#129345; ${kitNames[currentKit]}`;
+gridSizeSelect.value=customGridSpec;
+
+function getActivePadList(){
+  if(mode!=="CUSTOM")return pads;
+  const[cols,rows]=customGridSpec.split("x").map(Number);
+  return customPads.slice(0,cols*rows);
+}
+
+function savePads(){localStorage.setItem("heracles_drumpads_layout",JSON.stringify(pads));}
+function saveCustomConfig(){localStorage.setItem("heracles_custom_grid",customGridSpec);localStorage.setItem("heracles_custom_pads",JSON.stringify(customPads));}
+function formatPan(val){return val===0?"C":(val<0?`L${Math.abs(val)}`:`R${val}`);}
+
+function updateRectCache(){
+  const els=grid.children;
+  padRects=[];
+  for(let i=0;i<els.length;i++){
+    const r=els[i].getBoundingClientRect();
+    padRects.push({idx:i,el:els[i],l:r.left,r:r.right,t:r.top,b:r.bottom});
+  }
+}
+window.addEventListener("resize",updateRectCache);
+
+function changeCustomGridSize(){
+  customGridSpec=gridSizeSelect.value;
+  saveCustomConfig();
+  const activeList=getActivePadList();
+  if(mixIndex>=activeList.length)mixIndex=0;
+  if(cstEditIndex>=activeList.length)cstEditIndex=0;
+  document.getElementById("wsStatus").textContent=`CUSTOM PADS • ${customGridSpec.toUpperCase()}`;
+  renderPads();
+}
+
+function handlePadHit(idx,el){
+  const activeList=getActivePadList();
+  const p=activeList[idx];
+  if(!p)return;
+  if(isCustomEditOpen&&mode==="CUSTOM"){cstEditIndex=idx;syncCustomEditUI();playPadAudio(p);renderPads();return;}
+  if(isMixerOpen){mixIndex=idx;syncMixerUI();playPadAudio(p);renderPads();return;}
+  if(isLocked){
+    if(mode==="STANDALONE"||mode==="CUSTOM")playPadAudio(p);
+    else sendFastHit(p.note,p.vel);
+    if(el){el.classList.add("hit");clearTimeout(el._hitTimer);el._hitTimer=setTimeout(()=>el.classList.remove("hit"),50);}
+  }else{
+    if(selectedIndex===null){selectedIndex=idx;renderPads();}
+    else if(selectedIndex===idx){selectedIndex=null;renderPads();}
+    else{
+      const temp=activeList[selectedIndex];
+      activeList[selectedIndex]=activeList[idx];
+      activeList[idx]=temp;
+      selectedIndex=null;
+      if(mode==="CUSTOM")saveCustomConfig();else savePads();
+      renderPads();
+    }
+  }
+}
+
+function renderPads(){
+  if(mode==="CUSTOM"){
+    const[cols,rows]=customGridSpec.split("x").map(Number);
+    grid.style.gridTemplateColumns=`repeat(${cols},1fr)`;
+    grid.style.gridTemplateRows=`repeat(${rows},1fr)`;
+  }else{
+    grid.style.gridTemplateColumns="repeat(4,1fr)";
+    grid.style.gridTemplateRows="repeat(4,1fr)";
+  }
+  const activeList=getActivePadList();
+  grid.innerHTML="";
+  activeList.forEach((p,idx)=>{
+    const el=document.createElement("div");
+    let cls="pad";
+    if(p.isKick&&mode!=="CUSTOM")cls+=" kick-pad";
+    if(mode==="CUSTOM"&&p.hasAudio)cls+=" custom-loaded";
+    if(!isLocked)cls+=" edit-mode";
+    if(selectedIndex===idx)cls+=" selected-swap";
+    if(isMixerOpen)cls+=" mix-mode";
+    if(isMixerOpen&&mixIndex===idx)cls+=" selected-mix";
+    if(isCustomEditOpen&&mode==="CUSTOM")cls+=" cst-edit-mode";
+    if(isCustomEditOpen&&mode==="CUSTOM"&&cstEditIndex===idx)cls+=" selected-cst";
+    el.className=cls;el.dataset.idx=idx;
+    let subInfo="";
+    if(mode==="STANDALONE")subInfo=`V:${p.vol}% | ${formatPan(p.pan)}`;
+    else if(mode==="CUSTOM")subInfo=p.hasAudio?`${p.fileName} (${p.vol}%)`:"EMPTY • TAP EDIT";
+    else subInfo=`${p.label} (N:${p.note})`;
+    el.innerHTML=`<div class="pad-cat">${p.cat}</div><div class="pad-name">${p.name}</div><div class="pad-note">${subInfo}</div>`;
+    grid.appendChild(el);
+  });
+  requestAnimationFrame(updateRectCache);
+}
+
+grid.addEventListener("touchstart",e=>{
+  e.preventDefault();
+  if(padRects.length===0)updateRectCache();
+  const touches=e.changedTouches;
+  for(let i=0;i<touches.length;i++){
+    const x=touches[i].clientX,y=touches[i].clientY;
+    for(let j=0;j<padRects.length;j++){
+      const box=padRects[j];
+      if(x>=box.l&&x<=box.r&&y>=box.t&&y<=box.b){handlePadHit(box.idx,box.el);break;}
+    }
+  }
+},{passive:false});
+
+grid.addEventListener("mousedown",e=>{
+  if("ontouchstart"in window||e.button!==0)return;
+  const el=e.target.closest(".pad");
+  if(el&&el.dataset.idx!==undefined)handlePadHit(parseInt(el.dataset.idx,10),el);
+});
+
+function syncCustomEditUI(){
+  const p=customPads[cstEditIndex];
+  if(!p)return;
+  document.getElementById("cstPadTitle").textContent=`EDIT PAD ${cstEditIndex+1}`;
+  document.getElementById("cstNameInput").value=p.name;
+}
+
+function updateCustomPadName(){
+  const p=customPads[cstEditIndex];
+  if(!p)return;
+  p.name=document.getElementById("cstNameInput").value.trim()||`PAD ${cstEditIndex+1}`;
+  saveCustomConfig();renderPads();
+}
+
+async function handleCustomAudioFile(e){
+  const file=e.target.files&&e.target.files[0];
+  if(!file)return;
+  initAudio();
+  if(audioCtx.state==="suspended")await audioCtx.resume();
+  const p=customPads[cstEditIndex];
+  const statusEl=document.getElementById("wsStatus");
+  statusEl.textContent="DECODING AUDIO...";
+  try{
+    const arrayBuf=await file.arrayBuffer();
+    const decoded=await decodeAudioCompat(arrayBuf.slice(0));
+    customBuffers[p.id]=decoded;
+    const cleanName=file.name.replace(/\.[^/.]+$/,"");
+    p.fileName=cleanName.substring(0,14);
+    if(p.name.startsWith("PAD ")){
+      p.name=cleanName.substring(0,14).toUpperCase();
+      document.getElementById("cstNameInput").value=p.name;
+    }
+    p.hasAudio=true;
+    saveCustomConfig();renderPads();playPadAudio(p);
+    statusEl.textContent=`CUSTOM PADS • ${customGridSpec.toUpperCase()}`;
+    openCustomDB().then(()=>saveSampleToIDB(p.id,arrayBuf)).catch(()=>{});
+  }catch(err){
+    statusEl.textContent="AUDIO FORMAT UNSUPPORTED";
+    alert("Unable to decode "+file.name+". Please use .MP3, .M4A, or 16-bit .WAV.");
+  }
+  e.target.value="";
+}
+
+function testCustomPad(){const p=customPads[cstEditIndex];if(p)playPadAudio(p);}
+
+function clearCustomPadAudio(){
+  const p=customPads[cstEditIndex];
+  if(!p)return;
+  delete customBuffers[p.id];deleteSampleFromIDB(p.id);
+  p.hasAudio=false;p.fileName="EMPTY";p.name=`PAD ${cstEditIndex+1}`;
+  document.getElementById("cstNameInput").value=p.name;
+  saveCustomConfig();renderPads();
+}
+
+function toggleCustomEditBar(){
+  if(isMixerOpen)toggleMixer();
+  if(isTrackBarOpen)toggleTrackBar();
+  isCustomEditOpen=!isCustomEditOpen;
+  if(isCustomEditOpen&&!isLocked)toggleLock();
+  cstEditBtn.classList.toggle("cst-active",isCustomEditOpen);
+  customEditBar.classList.toggle("show",isCustomEditOpen);
+  if(isCustomEditOpen)syncCustomEditUI();
+  renderPads();
+}
+
+function syncMixerUI(){
+  const activeList=getActivePadList();
+  if(mixIndex>=activeList.length)mixIndex=0;
+  const p=activeList[mixIndex];
+  document.getElementById("mixPadTitle").textContent=`EDIT: ${p.name}`;
+  document.getElementById("volSlider").value=p.vol;
+  document.getElementById("volVal").textContent=`${p.vol}%`;
+  document.getElementById("panSlider").value=p.pan;
+  document.getElementById("panVal").textContent=formatPan(p.pan);
+  document.getElementById("mstSlider").value=fxConfig.master;
+  document.getElementById("mstVal").textContent=`${fxConfig.master}%`;
+  document.getElementById("roomSlider").value=Math.round(fxConfig.room*10);
+  document.getElementById("roomVal").textContent=`${fxConfig.room.toFixed(1)}s`;
+  document.getElementById("revSlider").value=fxConfig.wet;
+  document.getElementById("revVal").textContent=`${fxConfig.wet}%`;
+}
+
+function updateMixParam(){
+  const activeList=getActivePadList();
+  const p=activeList[mixIndex];
+  p.vol=parseInt(document.getElementById("volSlider").value,10);
+  p.pan=parseInt(document.getElementById("panSlider").value,10);
+  document.getElementById("volVal").textContent=`${p.vol}%`;
+  document.getElementById("panVal").textContent=formatPan(p.pan);
+  if(mode==="CUSTOM")saveCustomConfig();else savePads();
+  renderPads();
+}
+
+function updateRoomFx(){
+  initAudio();
+  const mstPct=parseInt(document.getElementById("mstSlider").value,10);
+  const roomSec=parseInt(document.getElementById("roomSlider").value,10)/10;
+  const wetPct=parseInt(document.getElementById("revSlider").value,10);
+  fxConfig={master:mstPct,room:roomSec,wet:wetPct};
+  localStorage.setItem("heracles_drumpads_fx",JSON.stringify(fxConfig));
+  document.getElementById("mstVal").textContent=`${mstPct}%`;
+  document.getElementById("roomVal").textContent=`${roomSec.toFixed(1)}s`;
+  document.getElementById("revVal").textContent=`${wetPct}%`;
+  if(masterGainNode)masterGainNode.gain.value=mstPct/100;
+  if(reverbWetGain)reverbWetGain.gain.value=(wetPct/100)*0.75;
+  buildRoomImpulse(roomSec);
+}
+
+function testSelectedPad(){playPadAudio(getActivePadList()[mixIndex]);}
+
+function resetMixSingle(){
+  const activeList=getActivePadList();
+  const p=activeList[mixIndex];
+  if(mode==="CUSTOM"){p.vol=100;p.pan=0;saveCustomConfig();}
+  else{
+    const def=defaultPads.find(item=>item.note===p.note)||{vol:100,pan:0};
+    p.vol=def.vol;p.pan=def.pan;savePads();
+  }
+  syncMixerUI();renderPads();playPadAudio(p);
+}
+
+function resetAllMix(){
+  if(mode==="CUSTOM"){customPads.forEach(p=>{p.vol=100;p.pan=0;});saveCustomConfig();}
+  else{
+    pads.forEach(p=>{
+      const def=defaultPads.find(item=>item.note===p.note)||{vol:100,pan:0};
+      p.vol=def.vol;p.pan=def.pan;
+    });
+    savePads();
+  }
+  fxConfig={master:50,room:0.0,wet:0};
+  localStorage.setItem("heracles_drumpads_fx",JSON.stringify(fxConfig));
+  if(masterGainNode)masterGainNode.gain.value=0.5;
+  if(reverbWetGain)reverbWetGain.gain.value=0;
+  buildRoomImpulse(0.0);
+  if(isMixerOpen)syncMixerUI();
+  renderPads();
+}
+
+function toggleMixer(){
+  if(isTrackBarOpen)toggleTrackBar();
+  if(isCustomEditOpen)toggleCustomEditBar();
+  isMixerOpen=!isMixerOpen;
+  if(isMixerOpen&&!isLocked)toggleLock();
+  mixBtn.classList.toggle("mix-active",isMixerOpen);
+  mixerBar.classList.toggle("show",isMixerOpen);
+  if(isMixerOpen)syncMixerUI();
+  renderPads();
+}
+
+function toggleTrackBar(){
+  if(isMixerOpen)toggleMixer();
+  if(isCustomEditOpen)toggleCustomEditBar();
+  isTrackBarOpen=!isTrackBarOpen;
+  trkBtn.classList.toggle("trk-active",isTrackBarOpen);
+  trackBar.classList.toggle("show",isTrackBarOpen);
+  requestAnimationFrame(updateRectCache);
+}
+
+function cycleMode(){
+  const btn=document.getElementById("modeBtn"),statusEl=document.getElementById("wsStatus"),reaperEls=document.querySelectorAll(".reaper-only"),standaloneEls=document.querySelectorAll(".standalone-only"),customEls=document.querySelectorAll(".custom-only"),audioEls=document.querySelectorAll(".audio-only");
+  if(isMixerOpen)toggleMixer();
+  if(isTrackBarOpen)toggleTrackBar();
+  if(isCustomEditOpen)toggleCustomEditBar();
+  selectedIndex=null;
+  if(mode==="REAPER"){
+    mode="STANDALONE";mixIndex=13;
+    btn.innerHTML="&#128266; STANDALONE";btn.classList.remove("custom");btn.classList.add("standalone");
+    reaperEls.forEach(el=>el.style.display="none");customEls.forEach(el=>el.style.display="none");
+    standaloneEls.forEach(el=>el.style.display="inline-block");audioEls.forEach(el=>el.style.display="inline-block");
+    loadKitSamples(currentKit);
+  }else if(mode==="STANDALONE"){
+    mode="CUSTOM";mixIndex=0;
+    btn.innerHTML="&#127899; CUSTOM PADS";btn.classList.remove("standalone");btn.classList.add("custom");
+    reaperEls.forEach(el=>el.style.display="none");standaloneEls.forEach(el=>el.style.display="none");
+    customEls.forEach(el=>el.style.display="inline-block");audioEls.forEach(el=>el.style.display="inline-block");
+    loadAllCustomSamplesFromIDB();
+  }else{
+    mode="REAPER";
+    btn.innerHTML="&#128279; REAPER";btn.classList.remove("standalone","custom");
+    statusEl.textContent=(ws&&ws.readyState===WebSocket.OPEN)?"DRUMPADS • READY (CH 3)":"RECONNECTING...";
+    reaperEls.forEach(el=>el.style.display="inline-block");standaloneEls.forEach(el=>el.style.display="none");
+    customEls.forEach(el=>el.style.display="none");audioEls.forEach(el=>el.style.display="none");
+  }
+  renderPads();
+}
+
+function toggleLock(){
+  if(isMixerOpen)toggleMixer();
+  if(isCustomEditOpen)toggleCustomEditBar();
+  isLocked=!isLocked;selectedIndex=null;
+  if(isLocked){
+    lockBtn.innerHTML="&#128274; LOCKED";lockBtn.classList.remove("edit-active");resetBtn.style.display="none";
+  }else{
+    lockBtn.innerHTML="&#128275; EDIT POS";lockBtn.classList.add("edit-active");resetBtn.style.display=(mode==="CUSTOM")?"none":"inline-block";
+  }
+  renderPads();
+}
+
+function resetLayout(){
+  pads=JSON.parse(JSON.stringify(defaultPads));
+  selectedIndex=null;
+  localStorage.removeItem("heracles_drumpads_layout");
+  renderPads();
+}
+
+function exportPresetJSON(){
+  const presetData={
+    app:"BASEPRO_DrumPads",
+    version:"2026.12",
+    exportedAt:new Date().toISOString(),
+    activeKit:currentKit,
+    fxConfig:fxConfig,
+    standardPads:pads,
+    customGridSpec:customGridSpec,
+    customPads:customPads
+  };
+  const blob=new Blob([JSON.stringify(presetData,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=`BASEPRO_Preset_${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function importPresetJSON(e){
+  const file=e.target.files&&e.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const data=JSON.parse(ev.target.result);
+      if(!data||data.app!=="BASEPRO_DrumPads"){alert("Invalid BASEPRO DrumPads preset file.");return;}
+      if(Array.isArray(data.standardPads)&&data.standardPads.length===16){pads=data.standardPads;savePads();}
+      if(data.fxConfig){
+        fxConfig={master:data.fxConfig.master!==undefined?data.fxConfig.master:50,room:data.fxConfig.room||0,wet:data.fxConfig.wet||0};
+        localStorage.setItem("heracles_drumpads_fx",JSON.stringify(fxConfig));
+        if(masterGainNode)masterGainNode.gain.value=fxConfig.master/100;
+        if(reverbWetGain)reverbWetGain.gain.value=(fxConfig.wet/100)*0.75;
+        buildRoomImpulse(fxConfig.room);
+      }
+      if(data.activeKit&&kitNames[data.activeKit]){
+        currentKit=data.activeKit;localStorage.setItem("heracles_active_kit",String(currentKit));
+        kitBtn.innerHTML=`&#129345; ${kitNames[currentKit]}`;
+      }
+      if(data.customGridSpec){customGridSpec=data.customGridSpec;gridSizeSelect.value=customGridSpec;}
+      if(Array.isArray(data.customPads)&&data.customPads.length>0){customPads=data.customPads;saveCustomConfig();}
+      if(isMixerOpen)syncMixerUI();
+      if(isCustomEditOpen)syncCustomEditUI();
+      renderPads();
+      alert("Preset layout & mixer settings imported successfully!");
+    }catch(err){alert("Failed to read preset JSON file.");}
+  };
+  reader.readAsText(file);
+  e.target.value="";
+}
+
+renderPads();
+</script>
+</body>
+</html>
